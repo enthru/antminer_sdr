@@ -1,22 +1,22 @@
 # Create port_slicer
-cell pavel-demin:user:port_slicer slice_0 {
+cell port_slicer slice_0 {
   DIN_WIDTH 8 DIN_FROM 0 DIN_TO 0
 }
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer slice_3 {
+cell port_slicer slice_3 {
   DIN_WIDTH 128 DIN_FROM 15 DIN_TO 0
 }
 
 for {set i 0} {$i <= 3} {incr i} {
 
   # Create port_slicer
-  cell pavel-demin:user:port_slicer slice_[expr $i + 4] {
+  cell port_slicer slice_[expr $i + 4] {
     DIN_WIDTH 128 DIN_FROM [expr $i + 16] DIN_TO [expr $i + 16]
   }
 
   # Create port_selector
-  cell pavel-demin:user:port_selector selector_$i {
+  cell port_selector selector_$i {
     DOUT_WIDTH 16
   } {
     cfg slice_[expr $i + 4]/dout
@@ -28,17 +28,17 @@ for {set i 0} {$i <= 3} {incr i} {
 for {set i 0} {$i <= 1} {incr i} {
 
   # Create port_slicer
-  cell pavel-demin:user:port_slicer slice_[expr $i + 1] {
+  cell port_slicer slice_[expr $i + 1] {
     DIN_WIDTH 8 DIN_FROM $i DIN_TO $i
   }
 
   # Create port_slicer
-  cell pavel-demin:user:port_slicer slice_[expr $i + 8] {
+  cell port_slicer slice_[expr $i + 8] {
     DIN_WIDTH 128 DIN_FROM [expr 32 * $i + 63] DIN_TO [expr 32 * $i + 32]
   }
 
   # Create axis_constant
-  cell pavel-demin:user:axis_constant phase_$i {
+  cell axis_constant phase_$i {
     AXIS_TDATA_WIDTH 32
   } {
     cfg_data slice_[expr $i + 8]/dout
@@ -47,7 +47,7 @@ for {set i 0} {$i <= 1} {incr i} {
 
   # Create dds_compiler
   cell xilinx.com:ip:dds_compiler dds_$i {
-    DDS_CLOCK_RATE 61.44
+    DDS_CLOCK_RATE 96
     SPURIOUS_FREE_DYNAMIC_RANGE 138
     FREQUENCY_RESOLUTION 0.1
     PHASE_INCREMENT Streaming
@@ -66,12 +66,12 @@ for {set i 0} {$i <= 1} {incr i} {
 }
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer slice_10 {
+cell port_slicer slice_10 {
   DIN_WIDTH 128 DIN_FROM 127 DIN_TO 96
 }
 
 # Create axis_constant
-cell pavel-demin:user:axis_constant phase_2 {
+cell axis_constant phase_2 {
   AXIS_TDATA_WIDTH 32
 } {
   cfg_data slice_10/dout
@@ -80,7 +80,7 @@ cell pavel-demin:user:axis_constant phase_2 {
 
 # Create dds_compiler
 cell xilinx.com:ip:dds_compiler dds_2 {
-  DDS_CLOCK_RATE 61.44
+  DDS_CLOCK_RATE 96
   SPURIOUS_FREE_DYNAMIC_RANGE 138
   FREQUENCY_RESOLUTION 0.2
   PHASE_INCREMENT Streaming
@@ -97,7 +97,7 @@ cell xilinx.com:ip:dds_compiler dds_2 {
 for {set i 0} {$i <= 5} {incr i} {
 
   # Create port_slicer
-  cell pavel-demin:user:port_slicer dds_slice_$i {
+  cell port_slicer dds_slice_$i {
     DIN_WIDTH 48 DIN_FROM [expr 24 * ($i % 2) + 23] DIN_TO [expr 24 * ($i % 2)]
   } {
     din dds_[expr $i / 2]/m_axis_data_tdata
@@ -108,7 +108,7 @@ for {set i 0} {$i <= 5} {incr i} {
 for {set i 0} {$i <= 3} {incr i} {
 
   # Create port_slicer
-  cell pavel-demin:user:port_slicer dds_slice_[expr $i + 6] {
+  cell port_slicer dds_slice_[expr $i + 6] {
     DIN_WIDTH 48 DIN_FROM [expr 47 - 24 * ($i % 2)] DIN_TO [expr 24 - 24 * ($i % 2)]
   }
 
@@ -117,7 +117,7 @@ for {set i 0} {$i <= 3} {incr i} {
 for {set i 0} {$i <= 7} {incr i} {
 
   # Create port_slicer
-  cell pavel-demin:user:port_slicer adc_slice_$i {
+  cell port_slicer adc_slice_$i {
     DIN_WIDTH 16 DIN_FROM 15 DIN_TO 0
   } {
     din selector_[expr $i / 2]/dout
@@ -128,7 +128,7 @@ for {set i 0} {$i <= 7} {incr i} {
 for {set i 0} {$i <= 1} {incr i} {
 
   # Create port_slicer
-  cell pavel-demin:user:port_slicer adc_slice_[expr $i + 8] {
+  cell port_slicer adc_slice_[expr $i + 8] {
     DIN_WIDTH 16 DIN_FROM 15 DIN_TO 0
   }
 
@@ -140,7 +140,7 @@ cell xilinx.com:ip:xlconstant const_0
 for {set i 0} {$i <= 9} {incr i} {
 
   # Create dsp48
-  cell pavel-demin:user:dsp48 mult_$i {
+  cell dsp48 mult_$i {
     A_WIDTH 24
     B_WIDTH 16
     P_WIDTH 24
@@ -151,7 +151,7 @@ for {set i 0} {$i <= 9} {incr i} {
   }
 
   # Create axis_variable
-  cell pavel-demin:user:axis_variable rate_$i {
+  cell axis_variable rate_$i {
     AXIS_TDATA_WIDTH 16
   } {
     cfg_data slice_3/dout
@@ -165,11 +165,11 @@ for {set i 0} {$i <= 9} {incr i} {
     FILTER_TYPE Decimation
     NUMBER_OF_STAGES 6
     SAMPLE_RATE_CHANGES Programmable
-    MINIMUM_RATE 80
-    MAXIMUM_RATE 640
-    FIXED_OR_INITIAL_RATE 640
-    INPUT_SAMPLE_FREQUENCY 61.44
-    CLOCK_FREQUENCY 61.44
+    MINIMUM_RATE 125
+    MAXIMUM_RATE 1000
+    FIXED_OR_INITIAL_RATE 1000
+    INPUT_SAMPLE_FREQUENCY 96
+    CLOCK_FREQUENCY 96
     INPUT_DATA_WIDTH 24
     QUANTIZATION Truncation
     OUTPUT_DATA_WIDTH 32
@@ -229,7 +229,7 @@ cell xilinx.com:ip:fir_compiler fir_0 {
   NUMBER_CHANNELS 10
   NUMBER_PATHS 1
   SAMPLE_FREQUENCY 0.768
-  CLOCK_FREQUENCY 61.44
+  CLOCK_FREQUENCY 96
   OUTPUT_ROUNDING_MODE Convergent_Rounding_to_Even
   OUTPUT_WIDTH 26
   HAS_ARESETN true
@@ -264,7 +264,7 @@ cell xilinx.com:ip:axis_subset_converter subset_0 {
 }
 
 # Create axis_fifo
-cell pavel-demin:user:axis_fifo fifo_0 {
+cell axis_fifo fifo_0 {
   S_AXIS_TDATA_WIDTH 256
   M_AXIS_TDATA_WIDTH 32
   WRITE_DEPTH 1024

@@ -21,35 +21,16 @@ set_property PACKAGE_PIN V20 [get_ports {adc_dat_a_i[8]}]
 set_property PACKAGE_PIN W20 [get_ports {adc_dat_a_i[9]}]
 set_property PACKAGE_PIN U20 [get_ports {adc_dat_a_i[10]}]
 set_property PACKAGE_PIN T20 [get_ports {adc_dat_a_i[11]}]
+# J6 TXD6 (L12P_34), photo ADC13
+set_property PACKAGE_PIN U18 [get_ports {adc_dat_a_i[12]}]
+# J6 RXD6 (L12N_34), photo ADC14
+set_property PACKAGE_PIN U19 [get_ports {adc_dat_a_i[13]}]
 
-set_property IOSTANDARD LVCMOS33 [get_ports {adc_dat_b_i[*]}]
-set_property IOB TRUE [get_ports {adc_dat_b_i[*]}]
-
-set_property PACKAGE_PIN C20 [get_ports {adc_dat_b_i[0]}]
-set_property PACKAGE_PIN B20 [get_ports {adc_dat_b_i[1]}]
-set_property PACKAGE_PIN J15 [get_ports {adc_dat_b_i[2]}]
-set_property PACKAGE_PIN A20 [get_ports {adc_dat_b_i[3]}]
-set_property PACKAGE_PIN E17 [get_ports {adc_dat_b_i[4]}]
-set_property PACKAGE_PIN D18 [get_ports {adc_dat_b_i[5]}]
-set_property PACKAGE_PIN D19 [get_ports {adc_dat_b_i[6]}]
-set_property PACKAGE_PIN D20 [get_ports {adc_dat_b_i[7]}]
-set_property PACKAGE_PIN E18 [get_ports {adc_dat_b_i[8]}]
-set_property PACKAGE_PIN E19 [get_ports {adc_dat_b_i[9]}]
-set_property PACKAGE_PIN J16 [get_ports {adc_dat_b_i[10]}]
-set_property PACKAGE_PIN F17 [get_ports {adc_dat_b_i[11]}]
-
-# clock input
-#set_property CLOCK_DEDICATED_ROUTE FALSE [get_nets {system_i/pll_0/inst/clk_in1_system_pll_0_0}]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_clk_i]
-#l12p
-set_property PACKAGE_PIN K17 [get_ports adc_clk_i]
-
-# clock duty cycle stabilizer (CSn)
-
-set_property IOSTANDARD LVCMOS33 [get_ports adc_csn_o]
-set_property PACKAGE_PIN G15 [get_ports adc_csn_o]
-set_property SLEW FAST [get_ports adc_csn_o]
-set_property DRIVE 8 [get_ports adc_csn_o]
+# clock input: AD6645 DRY (96 MHz, ADC clocked by the generator directly)
+# DRY by coax to the Y2 footprint (pad 3 OUT) -> R49 (NC on the board, fit 0..33 ohm) -> K17 (L12P_T1_MRCC_35);
+# keeps DRY away from the hashboard-connector data traces. J6.5 (U14) is free now.
+set_property IOSTANDARD LVCMOS33 [get_ports adc_dry_i]
+set_property PACKAGE_PIN K17 [get_ports adc_dry_i]
 
 ### DAC
 set_property IOSTANDARD LVCMOS33 [get_ports {dac_dat_o[*]}]

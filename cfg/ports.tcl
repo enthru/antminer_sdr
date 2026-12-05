@@ -1,10 +1,8 @@
 ### ADC
 
-create_bd_port -dir I -from 11 -to 0 adc_dat_a_i
-create_bd_port -dir I -from 11 -to 0 adc_dat_b_i
+create_bd_port -dir I -from 13 -to 0 adc_dat_a_i
 
-create_bd_port -dir I adc_clk_i
-create_bd_port -dir O adc_csn_o
+create_bd_port -dir I adc_dry_i
 
 ### DAC
 

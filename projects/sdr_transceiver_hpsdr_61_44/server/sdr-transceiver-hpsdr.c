@@ -607,15 +607,15 @@ int main(int argc, char *argv[])
   *gpio_out = 0;
 
   /* set default rx phase increment */
-  rx_freq[0] = (uint32_t)floor(600000 / 61.44e6 * (1 << 30) + 0.5);
-  rx_freq[1] = (uint32_t)floor(600000 / 61.44e6 * (1 << 30) + 0.5);
-  rx_freq[2] = (uint32_t)floor(600000 / 61.44e6 * (1 << 30) + 0.5);
+  rx_freq[0] = (uint32_t)floor(600000 / 96.0e6 * (1 << 30) + 0.5);
+  rx_freq[1] = (uint32_t)floor(600000 / 96.0e6 * (1 << 30) + 0.5);
+  rx_freq[2] = (uint32_t)floor(600000 / 96.0e6 * (1 << 30) + 0.5);
 
   /* set default rx sample rate */
-  *rx_rate = 640;
+  *rx_rate = 1000;
 
   /* set default tx phase increment */
-  *tx_freq = (uint32_t)floor(600000 / 61.44e6 * (1 << 30) + 0.5);
+  *tx_freq = (uint32_t)floor(600000 / 96.0e6 * (1 << 30) + 0.5);
 
   /* set tx ramp */
   size = 1001;
@@ -898,16 +898,16 @@ void process_ep2(uint8_t *frame)
       switch(frame[1] & 3)
       {
         case 0:
-          *rx_rate = 640;
+          *rx_rate = 1000;
           break;
         case 1:
-          *rx_rate = 320;
+          *rx_rate = 500;
           break;
         case 2:
-          *rx_rate = 160;
+          *rx_rate = 250;
           break;
         case 3:
-          *rx_rate = 80;
+          *rx_rate = 125;
           break;
       }
 
@@ -1003,7 +1003,7 @@ void process_ep2(uint8_t *frame)
       /* set tx phase increment */
       freq = ntohl(*(uint32_t *)(frame + 1));
       if(freq < freq_min || freq > freq_max) break;
-      *tx_freq = (uint32_t)floor(freq / 61.44e6 * (1 << 30) + 0.5);
+      *tx_freq = (uint32_t)floor(freq / 96.0e6 * (1 << 30) + 0.5);
       if(freq_data[0] != freq)
       {
         freq_data[0] = freq;
@@ -1028,7 +1028,7 @@ void process_ep2(uint8_t *frame)
       /* set rx phase increment */
       freq = ntohl(*(uint32_t *)(frame + 1));
       if(freq < freq_min || freq > freq_max) break;
-      rx_freq[0] = (uint32_t)floor(freq / 61.44e6 * (1 << 30) + 0.5);
+      rx_freq[0] = (uint32_t)floor(freq / 96.0e6 * (1 << 30) + 0.5);
       if(rx_sync_data) rx_freq[1] = rx_freq[0];
       if(freq_data[1] != freq)
       {
@@ -1061,7 +1061,7 @@ void process_ep2(uint8_t *frame)
       if(rx_sync_data) break;
       freq = ntohl(*(uint32_t *)(frame + 1));
       if(freq < freq_min || freq > freq_max) break;
-      rx_freq[1] = (uint32_t)floor(freq / 61.44e6 * (1 << 30) + 0.5);
+      rx_freq[1] = (uint32_t)floor(freq / 96.0e6 * (1 << 30) + 0.5);
       if(freq_data[2] != freq)
       {
         freq_data[2] = freq;
@@ -1085,7 +1085,7 @@ void process_ep2(uint8_t *frame)
       /* set rx phase increment */
       freq = ntohl(*(uint32_t *)(frame + 1));
       if(freq < freq_min || freq > freq_max) break;
-      rx_freq[2] = (uint32_t)floor(freq / 61.44e6 * (1 << 30) + 0.5);
+      rx_freq[2] = (uint32_t)floor(freq / 96.0e6 * (1 << 30) + 0.5);
       break;
 #else
     case 6:
@@ -1094,14 +1094,14 @@ void process_ep2(uint8_t *frame)
       if(rx_sync_data) break;
       freq = ntohl(*(uint32_t *)(frame + 1));
       if(freq < freq_min || freq > freq_max) break;
-      rx_freq[1] = (uint32_t)floor(freq / 61.44e6 * (1 << 30) + 0.5);
+      rx_freq[1] = (uint32_t)floor(freq / 96.0e6 * (1 << 30) + 0.5);
       break;
     case 8:
     case 9:
       /* set rx phase increment */
       freq = ntohl(*(uint32_t *)(frame + 1));
       if(freq < freq_min || freq > freq_max) break;
-      rx_freq[2] = (uint32_t)floor(freq / 61.44e6 * (1 << 30) + 0.5);
+      rx_freq[2] = (uint32_t)floor(freq / 96.0e6 * (1 << 30) + 0.5);
       if(freq_data[2] != freq)
       {
         freq_data[2] = freq;

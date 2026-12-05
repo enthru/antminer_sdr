@@ -1,19 +1,20 @@
 # Create clk_wiz
+# Input: AD6645 DRY, 96 MHz (the ADC itself is clocked by the 96 MHz generator)
 cell xilinx.com:ip:clk_wiz pll_0 {
   PRIMITIVE PLL
   PRIM_IN_FREQ.VALUE_SRC USER
-  PRIM_IN_FREQ 61.44
+  PRIM_IN_FREQ 96.0
   PRIM_SOURCE Single_ended_clock_capable_pin
   CLKOUT1_USED true
-  CLKOUT1_REQUESTED_OUT_FREQ 61.44
+  CLKOUT1_REQUESTED_OUT_FREQ 96.0
   CLKOUT2_USED true
-  CLKOUT2_REQUESTED_OUT_FREQ 122.88
+  CLKOUT2_REQUESTED_OUT_FREQ 96.0
   CLKOUT2_REQUESTED_PHASE 180
   CLKOUT3_USED true
-  CLKOUT3_REQUESTED_OUT_FREQ 122.88
+  CLKOUT3_REQUESTED_OUT_FREQ 96.0
   USE_RESET false
 } {
-  clk_in1 adc_clk_i
+  clk_in1 adc_dry_i
 }
 
 # Create processing_system7
@@ -38,14 +39,14 @@ cell xilinx.com:ip:xlconstant const_0
 # Create proc_sys_reset
 cell xilinx.com:ip:proc_sys_reset rst_0 {} {
   ext_reset_in const_0/dout
-  dcm_locked pll_0/locked
+  dcm_locked const_0/dout
   slowest_sync_clk pll_0/clk_out1
 }
 
 # HUB
 
 # Create axi_hub
-cell pavel-demin:user:axi_hub hub_0 {
+cell axi_hub hub_0 {
   CFG_DATA_WIDTH 320
   STS_DATA_WIDTH 96
 } {
@@ -57,7 +58,7 @@ cell pavel-demin:user:axi_hub hub_0 {
 # XADC
 
 # Create xadc_bram
-#cell pavel-demin:user:xadc_bram xadc_0 {} {
+#cell xadc_bram xadc_0 {} {
 #  B_BRAM hub_0/B02_BRAM
 #  Vp_Vn Vp_Vn
 #  Vaux0 Vaux0
@@ -69,19 +70,25 @@ cell pavel-demin:user:axi_hub hub_0 {
 # ADC
 
 # Create axis_red_pitaya_adc
-cell pavel-demin:user:axis_red_pitaya_adc adc_0 {
+cell axis_red_pitaya_adc adc_0 {
   ADC_DATA_WIDTH 14
 } {
   aclk pll_0/clk_out1
   adc_dat_a adc_dat_a_i
-  adc_dat_b adc_dat_b_i
-  adc_csn adc_csn_o
+}
+
+# Raw ADC capture on hub port 2 (0x44000000), for checking the data bits
+cell adc_snapshot snap_0 {} {
+  aclk pll_0/clk_out1
+  adc_data adc_0/raw_data
+  cap_locked adc_0/cap_locked
+  B_BRAM hub_0/B02_BRAM
 }
 
 # DAC
 
 # Create axis_red_pitaya_dac
-cell pavel-demin:user:axis_red_pitaya_dac dac_0 {
+cell axis_red_pitaya_dac dac_0 {
   DAC_DATA_WIDTH 14
 } {
   aclk pll_0/clk_out3
@@ -101,7 +108,7 @@ delete_bd_objs [get_bd_ports exp_n_tri_io]
 create_bd_port -dir IO -from 3 -to 0 exp_n_tri_io
 
 # Create gpio_debouncer
-cell pavel-demin:user:gpio_debouncer gpio_0 {
+cell gpio_debouncer gpio_0 {
   DATA_WIDTH 4
   CNTR_WIDTH 16
 } {
@@ -124,14 +131,14 @@ delete_bd_objs [get_bd_ports exp_p_tri_io]
 create_bd_port -dir O -from 7 -to 0 exp_p_tri_io
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer out_slice_0 {
+cell port_slicer out_slice_0 {
   DIN_WIDTH 320 DIN_FROM 31 DIN_TO 24
 } {
   din hub_0/cfg_data
 }
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer ptt_slice_0 {
+cell port_slicer ptt_slice_0 {
   DIN_WIDTH 320 DIN_FROM 21 DIN_TO 21
 } {
   din hub_0/cfg_data
@@ -162,7 +169,7 @@ cell xilinx.com:ip:util_vector_logic or_1 {
 create_bd_port -dir IO -from 3 -to 0 exp_n_alex
 
 # Create axis_fifo
-cell pavel-demin:user:axis_fifo fifo_0 {
+cell axis_fifo fifo_0 {
   S_AXIS_TDATA_WIDTH 32
   M_AXIS_TDATA_WIDTH 32
   WRITE_DEPTH 1024
@@ -173,7 +180,7 @@ cell pavel-demin:user:axis_fifo fifo_0 {
 }
 
 # Create axis_alex
-cell pavel-demin:user:axis_alex alex_0 {} {
+cell axis_alex alex_0 {} {
   S_AXIS fifo_0/M_AXIS
   aclk pll_0/clk_out1
   aresetn rst_0/peripheral_aresetn
@@ -182,21 +189,21 @@ cell pavel-demin:user:axis_alex alex_0 {} {
 # RX 0
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer rst_slice_0 {
+cell port_slicer rst_slice_0 {
   DIN_WIDTH 320 DIN_FROM 7 DIN_TO 0
 } {
   din hub_0/cfg_data
 }
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer rst_slice_1 {
+cell port_slicer rst_slice_1 {
   DIN_WIDTH 320 DIN_FROM 15 DIN_TO 8
 } {
   din hub_0/cfg_data
 }
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer cfg_slice_0 {
+cell port_slicer cfg_slice_0 {
   DIN_WIDTH 320 DIN_FROM 159 DIN_TO 32
 } {
   din hub_0/cfg_data
@@ -221,42 +228,42 @@ module rx_0 {
 # TX 0
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer rst_slice_2 {
+cell port_slicer rst_slice_2 {
   DIN_WIDTH 320 DIN_FROM 16 DIN_TO 16
 } {
   din hub_0/cfg_data
 }
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer rst_slice_3 {
+cell port_slicer rst_slice_3 {
   DIN_WIDTH 320 DIN_FROM 17 DIN_TO 17
 } {
   din hub_0/cfg_data
 }
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer key_slice_0 {
+cell port_slicer key_slice_0 {
   DIN_WIDTH 320 DIN_FROM 18 DIN_TO 18
 } {
   din hub_0/cfg_data
 }
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer key_slice_1 {
+cell port_slicer key_slice_1 {
   DIN_WIDTH 320 DIN_FROM 19 DIN_TO 19
 } {
   din hub_0/cfg_data
 }
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer sel_slice_0 {
+cell port_slicer sel_slice_0 {
   DIN_WIDTH 320 DIN_FROM 20 DIN_TO 20
 } {
   din hub_0/cfg_data
 }
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer cfg_slice_1 {
+cell port_slicer cfg_slice_1 {
   DIN_WIDTH 320 DIN_FROM 255 DIN_TO 160
 } {
   din hub_0/cfg_data
@@ -287,7 +294,7 @@ module tx_0 {
 # CODEC
 
 # Create port_slicer
-cell pavel-demin:user:port_slicer cfg_slice_2 {
+cell port_slicer cfg_slice_2 {
   DIN_WIDTH 320 DIN_FROM 319 DIN_TO 256
 } {
   din hub_0/cfg_data
@@ -309,19 +316,27 @@ module codec {
 
 # STS
 
+# PLL lock-loss counter: sts bits 72..87, locked = bit 88
+cell pll_monitor mon_0 {} {
+  aclk pll_0/clk_out1
+  locked pll_0/locked
+}
+
 cell xilinx.com:ip:xlconcat concat_0 {
-  NUM_PORTS 5
+  NUM_PORTS 6
   IN0_WIDTH 16
   IN1_WIDTH 16
   IN2_WIDTH 16
   IN3_WIDTH 16
   IN4_WIDTH 4
+  IN5_WIDTH 28
 } {
   In0 rx_0/fifo_0/read_count
   In1 tx_0/fifo_0/write_count
   In2 codec/fifo_0/write_count
   In3 codec/fifo_1/read_count
   In4 not_0/Res
+  In5 mon_0/sts_data
   dout hub_0/sts_data
 }
 

@@ -36,6 +36,9 @@
 #define ADDR_ALEX 0x21 /* PCA9555 address 1 */
 #define ADDR_LEVEL 0x22 /* PCA9555 address 2 */
 #define ADDR_MISC 0x23 /* PCA9555 address 3 */
+
+/* above this RX1 frequency band noise is below the ADC floor (~-130 dBm/Hz): switch the preamp on */
+#define PREAMP_AUTO_FREQ 18000000
 #define ADDR_DRIVE 0x28 /* DS1803 address 0 */
 #define ADDR_CODEC 0x1A /* WM8731 or TLV320AIC23B address 0 */
 #define ADDR_DAC0 0x60 /* MCP4725 address 0 */
@@ -890,7 +893,8 @@ void process_ep2(uint8_t *frame)
       /* set output pins */
       ptt = frame[0] & 0x01;
       att = frame[3] & 0x03;
-      preamp = ptt | (*gpio_in & 1) ? 0 : (frame[3] & 0x04) >> 2 | (rx_att_data == 0);
+      /* preamp: on from PREAMP_AUTO_FREQ up (RX1), or when the client asks for it; off in TX */
+      preamp = ptt | (*gpio_in & 1) ? 0 : (frame[3] & 0x04) >> 2 | (freq_data[1] >= PREAMP_AUTO_FREQ);
       *gpio_out = (frame[2] & 0x1e) << 3 | att << 2 | preamp << 1 | ptt;
 
       /* set rx sample rate */

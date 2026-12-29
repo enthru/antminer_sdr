@@ -154,3 +154,14 @@ set_property PACKAGE_PIN H17 [get_ports {exp_n_alex[0]}]
 set_property PACKAGE_PIN G20 [get_ports {exp_n_alex[1]}]
 set_property PACKAGE_PIN H18 [get_ports {exp_n_alex[2]}]
 set_property PACKAGE_PIN H15 [get_ports {exp_n_alex[3]}]
+
+### LED (bank 35, anode to 3.3 V via 220 Ohm -> active low; driven high = off)
+
+set_property IOSTANDARD LVCMOS33 [get_ports {led_n_o[*]}]
+
+set_property PACKAGE_PIN F16 [get_ports {led_n_o[0]}]
+set_property PACKAGE_PIN M19 [get_ports {led_n_o[1]}]
+set_property PACKAGE_PIN M17 [get_ports {led_n_o[2]}]
+set_property PACKAGE_PIN L19 [get_ports {led_n_o[3]}]
+
+set_false_path -to [get_ports {led_n_o[*]}]

@@ -36,6 +36,14 @@ apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 -config {
 # Create xlconstant
 cell xilinx.com:ip:xlconstant const_0
 
+# Create xlconstant (board LEDs D5-D8 are active low: all off)
+cell xilinx.com:ip:xlconstant const_led {
+  CONST_WIDTH 4
+  CONST_VAL 15
+} {
+  dout led_n_o
+}
+
 # Create proc_sys_reset
 cell xilinx.com:ip:proc_sys_reset rst_0 {} {
   ext_reset_in const_0/dout

@@ -1,0 +1,166 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 331d6fe..a6139e5 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -237,9 +237,8 @@ target_link_directories(websdr.bin PUBLIC
+     ${GLFW3_LIBRARY_DIRS}
+ )
+ 
+-target_link_libraries(websdr.bin PRIVATE crypt)
++target_link_libraries(websdr.bin PRIVATE crypt util)
+ 
+-target_link_libraries(websdr.bin PRIVATE gpiod)
+ 
+ target_link_libraries(websdr.bin PRIVATE
+     libfftw3f.a libfftw3f_threads.a
+@@ -271,12 +270,13 @@ if (${CURRENT_MONTH_DAY} MATCHES "^0[0-9].*")
+ endif()
+ 
+ set(DIR_DATA /tmp/kiwi.data)
++set(WEBSDR_DIR "/opt/websdr" CACHE PATH "Directory with config/ on the target")
+ 
+ target_compile_definitions(websdr.bin PUBLIC
+     VERSION_MAJ=${CURRENT_YEAR} VERSION_MIN=${CURRENT_MONTH_DAY}
+     KIWI KIWISDR
+-    DIR_CFG="/home/ubuntu/sdr/config"
+-    DIR_SAMPLES="/home/ubuntu/sdr/config/samples"
++    DIR_CFG="${WEBSDR_DIR}/config"
++    DIR_SAMPLES="${WEBSDR_DIR}/config/samples"
+     CFG_PREFIX=""
+     DIR_DATA=STRINGIFY\(${DIR_DATA}\)
+     BUILD_DIR="${PROJECT_BINARY_DIR}"
+@@ -366,7 +366,7 @@ foreach(file ${FILES_EMBED_FILES})
+     file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/htdoc/${FOLDER}")
+ 
+     LIST(APPEND FILES_EMBED_FILES_OUTPUT ${PROJECT_BINARY_DIR}/htdoc/${target_path})
+-    if(${file} MATCHES "\\.css$" AND NOT ${CMAKE_BUILD_TYPE} STREQUAL "Debug")
++    if(${file} MATCHES "\\.css$" AND MINIFY_COMMAND AND NOT ${CMAKE_BUILD_TYPE} STREQUAL "Debug")
+         add_custom_command(
+             OUTPUT ${PROJECT_BINARY_DIR}/htdoc/${target_path}
+             DEPENDS ${UPSTREAM_DIR}/web/${file}
+@@ -375,7 +375,7 @@ foreach(file ${FILES_EMBED_FILES})
+                 -o ${PROJECT_BINARY_DIR}/htdoc/${target_path} # Destination path in build directory
+             COMMENT "Minify CSS ${file} to ${target_path}"
+         )
+-    elseif(${file} MATCHES "\\.js$" AND NOT ${CMAKE_BUILD_TYPE} STREQUAL "Debug")
++    elseif(${file} MATCHES "\\.js$" AND MINIFY_COMMAND AND NOT ${CMAKE_BUILD_TYPE} STREQUAL "Debug")
+         add_custom_command(
+             OUTPUT ${PROJECT_BINARY_DIR}/htdoc/${target_path}
+             DEPENDS ${UPSTREAM_DIR}/web/${file}
+@@ -384,7 +384,7 @@ foreach(file ${FILES_EMBED_FILES})
+                 -o ${PROJECT_BINARY_DIR}/htdoc/${target_path} # Destination path in build directory
+             COMMENT "Minify JS ${file} to ${target_path}"
+         )
+-    elseif(${file} MATCHES "\\.html$" AND NOT ${CMAKE_BUILD_TYPE} STREQUAL "Debug")
++    elseif(${file} MATCHES "\\.html$" AND MINIFY_COMMAND AND NOT ${CMAKE_BUILD_TYPE} STREQUAL "Debug")
+         add_custom_command(
+             OUTPUT ${PROJECT_BINARY_DIR}/htdoc/${target_path}
+             DEPENDS ${UPSTREAM_DIR}/web/${file}
+diff --git a/gps/gps.cpp b/gps/gps.cpp
+index c58b9c7..2b7ed12 100644
+--- a/gps/gps.cpp
++++ b/gps/gps.cpp
+@@ -25,22 +25,16 @@ static struct gps_data_t gps_handle;
+ static void gps_task(void* param);
+ static void pps_task(void* param);
+ 
++// websdr_96: no gpsdclient (fixsource_t / gpsd_source_spec), works with any libgps
+ static void gps_connect() {
+-    struct fixsource_t source;
+-
+     blocking_system("/etc/init.d/gpsd restart");
+ 
+-    gpsd_source_spec(NULL, &source);
+-
+-    if (0 != gps_open(source.server, source.port, &gps_handle)) {
++    if (0 != gps_open("localhost", DEFAULT_GPSD_PORT, &gps_handle)) {
+         printf("open gpsd failed\n");
+         return;
+     }
+ 
+-    int flags = WATCH_ENABLE;
+-    if (source.device != NULL)
+-        flags |= WATCH_DEVICE;
+-    (void)gps_stream(&gps_handle, flags, source.device);
++    (void)gps_stream(&gps_handle, WATCH_ENABLE, NULL);
+ }
+ 
+ void gps_main(int argc, char* argv[]) {
+@@ -208,8 +202,10 @@ static void gps_callback(struct gps_data_t* gpsdata) {
+             t_rx = d;
+         }
+ 
++#if GPSD_API_MAJOR_VERSION >= 10
+         gps.tLS_valid = true;
+         gps.delta_tLS = gps_handle.leap_seconds;
++#endif
+     }
+ 
+     if (LATLON_SET == (LATLON_SET & gps_handle.set)) {
+diff --git a/init/clk.h b/init/clk.h
+index 53818b8..30cd928 100644
+--- a/init/clk.h
++++ b/init/clk.h
+@@ -26,8 +26,11 @@ Boston, MA  02110-1301, USA.
+ 
+ extern double adc_clock_hz;
+ 
+-#define ADC_CLOCK_HF  (40.00 * MHz)
+-#define ADC_CLOCK_VHF (40.00 * MHz)
++#define ADC_CLOCK_HF  (96.00 * MHz) // websdr_96: AD6645 at 96 MHz
++#define ADC_CLOCK_VHF (96.00 * MHz)
++
++// websdr_96: UI frequency range 0..UI_SRATE_MAX (the ADC covers 0..48 MHz)
++#define UI_SRATE_MAX  (30.00 * MHz)
+ 
+ // ADC clk generated from FPGA via Si5351
+ #define ADC_CLOCK_NOM       adc_clock_hz // 66.6666 MHz 15.0 ns
+diff --git a/rx/data_pump.cpp b/rx/data_pump.cpp
+index 7c3eacd..25bdda0 100644
+--- a/rx/data_pump.cpp
++++ b/rx/data_pump.cpp
+@@ -45,7 +45,7 @@ static rx_shmem_t rx_shmem;
+ rx_shmem_t* rx_shmem_p = &rx_shmem;
+ 
+ // rescale factor from hardware samples to what CuteSDR code is expecting
+-const TYPEREAL rescale = MPOW(2, -RXOUT_SCALE + CUTESDR_SCALE);
++const TYPEREAL rescale = MPOW(2, -RXOUT_SCALE + CUTESDR_SCALE) * SOUND_HW_RESCALE;
+ static u4_t last_run_us;
+ 
+ #ifdef SND_SEQ_CHECK
+diff --git a/rx/rx_init.cpp b/rx/rx_init.cpp
+index 6cc8df5..bccd9dd 100644
+--- a/rx/rx_init.cpp
++++ b/rx/rx_init.cpp
+@@ -144,7 +144,7 @@ TYPEREAL DC_offset_I, DC_offset_Q;
+ static int snr_interval[] = { 0, 1, 4, 6, 24 };
+ 
+ void update_freqs(bool* update_cfg) {
+-    ui_srate = ADC_CLOCK_TYP / 2.0;
++    ui_srate = MIN(ADC_CLOCK_TYP / 2.0, UI_SRATE_MAX);
+     ui_srate_kHz = round(ui_srate / kHz);
+     freq_offset_kHz = cfg_default_float("freq_offset", 0, update_cfg);
+     freq_offmax_kHz = freq_offset_kHz + ui_srate_kHz;
+diff --git a/zynq/peri.h b/zynq/peri.h
+index 2896786..56a2b9c 100644
+--- a/zynq/peri.h
++++ b/zynq/peri.h
+@@ -24,10 +24,16 @@
+ // "overlapped_sampling" is no implemented in HW now
+ #define USE_WF_OVERLAP_SAMPLING     false
+ 
+-#define SOUND_CIC1_DECIM        238
+-#define SOUND_CIC2_DECIM        14
++// websdr_96: 96 MHz / (500 * 16) = 12000 Hz
++#define SOUND_CIC1_DECIM        500
++#define SOUND_CIC2_DECIM        16
+ #define SOUND_DECIM             (SOUND_CIC1_DECIM * SOUND_CIC2_DECIM)
+ 
++// websdr_96: full-scale sound sample of the original gateware (AD9226 12 bit, CIC 238/14)
++// divided by ours (AD6645 14 bit, CIC 500/16), keeps the S-meter in the original dBFS:
++// (2^24 * 238^3 / 2^24 * 14^5 / 2^20) / (2^26 * 500^3 / 2^27 * 16^5 / 2^20)
++#define SOUND_HW_RESCALE        ((238.0 * 238.0 * 238.0 * 537824.0 / 1048576.0) / (500.0 * 500.0 * 500.0 / 2.0))
++
+ 
+ void peri_init();
+ void peri_free();
